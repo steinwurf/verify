@@ -16,14 +16,20 @@
 #define VERIFY_LIKELY(x) __builtin_expect(static_cast<bool>(x), 1)
 #define VERIFY_COLD __attribute__((cold, noinline))
 #define VERIFY_ALWAYS_INLINE __attribute__((always_inline)) inline
+// Placed after a lambda's parameter list. The failure lambdas of the
+// comparison macros capture by reference; if one is not inlined, the
+// captured variables must live in memory, also on the passing path.
+#define VERIFY_LAMBDA_ALWAYS_INLINE __attribute__((always_inline))
 #elif defined(_MSC_VER)
 #define VERIFY_LIKELY(x) static_cast<bool>(x)
 #define VERIFY_COLD __declspec(noinline)
 #define VERIFY_ALWAYS_INLINE __forceinline
+#define VERIFY_LAMBDA_ALWAYS_INLINE
 #else
 #define VERIFY_LIKELY(x) static_cast<bool>(x)
 #define VERIFY_COLD
 #define VERIFY_ALWAYS_INLINE inline
+#define VERIFY_LAMBDA_ALWAYS_INLINE
 #endif
 
 namespace verify

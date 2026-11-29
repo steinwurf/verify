@@ -10,8 +10,8 @@
 // Each enabled backend defines:
 //
 //   VERIFY_IMPL(condition, ...)                       an expression
-//   VERIFY_CMP_IMPL(macro, op, lhs, rhs)              a statement
-//   VERIFY_CMP_IMPL_ARGS(macro, op, lhs, rhs, ...)    a statement
+//   VERIFY_CMP_IMPL(macro, op, lhs, rhs)              an expression
+//   VERIFY_CMP_IMPL_ARGS(macro, op, lhs, rhs, ...)    an expression
 //
 // The backend is selected with:
 //
