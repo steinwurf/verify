@@ -6,6 +6,10 @@ every change, see the git log.
 
 Latest
 ------
+* tbd
+
+7.1.0
+-----
 * Patch: ``VERIFY_EQ`` and friends no longer compare and print a dangling
   reference when an operand refers into a temporary, as in
   ``VERIFY_EQ(make_config().name(), "x")``. The temporary now lives until the
