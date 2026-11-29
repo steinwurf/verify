@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "../detail/compare.hpp"
 #include "../detail/fail.hpp"
 #include "../verify_variadic_overload_macro.hpp"
 
@@ -32,27 +33,37 @@
 #define VERIFY_IMPL(...) \
     __VERIFY_GLUE(__VERIFY_SELECT(VERIFY_NATIVE_, __VA_ARGS__), (__VA_ARGS__))
 
-// The comparison macros evaluate each operand exactly once. They need a named
-// local for that, so unlike VERIFY they are statements, not expressions.
+// The comparison macros evaluate each operand exactly once, as an argument to
+// detail::compare, so a temporary in an operand outlives the comparison and
+// the failure report. The failure lambda is only called when the comparison
+// fails, so the extra arguments are only evaluated then. __func__ is taken
+// outside the lambda, where it names the calling function.
 
-#define VERIFY_CMP_IMPL(macro, op, lhs, rhs)                           \
-    do                                                                 \
-    {                                                                  \
-        const auto& verify_lhs_ = (lhs);                               \
-        const auto& verify_rhs_ = (rhs);                               \
-        if (!VERIFY_LIKELY(verify_lhs_ op verify_rhs_))                \
-            ::verify::detail::compare_failed(                          \
-                #macro, __FILE__, __LINE__, __func__, #lhs, #op, #rhs, \
-                verify_lhs_, verify_rhs_, nullptr);                    \
-    } while (false)
+#define VERIFY_CMP_OP_VERIFY_EQ ::verify::detail::op_eq
+#define VERIFY_CMP_OP_VERIFY_NE ::verify::detail::op_ne
+#define VERIFY_CMP_OP_VERIFY_LT ::verify::detail::op_lt
+#define VERIFY_CMP_OP_VERIFY_LE ::verify::detail::op_le
+#define VERIFY_CMP_OP_VERIFY_GT ::verify::detail::op_gt
+#define VERIFY_CMP_OP_VERIFY_GE ::verify::detail::op_ge
 
-#define VERIFY_CMP_IMPL_ARGS(macro, op, lhs, rhs, ...)                 \
-    do                                                                 \
-    {                                                                  \
-        const auto& verify_lhs_ = (lhs);                               \
-        const auto& verify_rhs_ = (rhs);                               \
-        if (!VERIFY_LIKELY(verify_lhs_ op verify_rhs_))                \
-            ::verify::detail::compare_failed(                          \
-                #macro, __FILE__, __LINE__, __func__, #lhs, #op, #rhs, \
-                verify_lhs_, verify_rhs_, #__VA_ARGS__, __VA_ARGS__);  \
-    } while (false)
+#define VERIFY_CMP_IMPL(macro, op, lhs, rhs)                                   \
+    ::verify::detail::compare<VERIFY_CMP_OP_##macro>(                          \
+        (lhs), (rhs), __func__,                                                \
+        [&](const auto& verify_lhs_, const auto& verify_rhs_,                  \
+            const char* verify_function_) VERIFY_LAMBDA_ALWAYS_INLINE          \
+        {                                                                      \
+            ::verify::detail::compare_failed(                                  \
+                #macro, __FILE__, __LINE__, verify_function_, #lhs, #op, #rhs, \
+                verify_lhs_, verify_rhs_, nullptr);                            \
+        })
+
+#define VERIFY_CMP_IMPL_ARGS(macro, op, lhs, rhs, ...)                         \
+    ::verify::detail::compare<VERIFY_CMP_OP_##macro>(                          \
+        (lhs), (rhs), __func__,                                                \
+        [&](const auto& verify_lhs_, const auto& verify_rhs_,                  \
+            const char* verify_function_) VERIFY_LAMBDA_ALWAYS_INLINE          \
+        {                                                                      \
+            ::verify::detail::compare_failed(                                  \
+                #macro, __FILE__, __LINE__, verify_function_, #lhs, #op, #rhs, \
+                verify_lhs_, verify_rhs_, #__VA_ARGS__, __VA_ARGS__);          \
+        })

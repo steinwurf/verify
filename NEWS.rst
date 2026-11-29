@@ -6,7 +6,13 @@ every change, see the git log.
 
 Latest
 ------
-* tbd
+* Patch: ``VERIFY_EQ`` and friends no longer compare and print a dangling
+  reference when an operand refers into a temporary, as in
+  ``VERIFY_EQ(make_config().name(), "x")``. The temporary now lives until the
+  comparison and the failure report are done.
+* Minor: ``VERIFY_EQ``, ``VERIFY_NE``, ``VERIFY_LT``, ``VERIFY_LE``,
+  ``VERIFY_GT`` and ``VERIFY_GE`` are expressions, like ``VERIFY``, so they
+  can be used in ``constexpr`` functions and comma expressions.
 
 7.0.0
 -----

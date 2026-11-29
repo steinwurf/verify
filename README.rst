@@ -42,8 +42,12 @@ VERIFY_EQ, VERIFY_NE, VERIFY_LT, VERIFY_LE, VERIFY_GT, VERIFY_GE
     VERIFY_LT(index, size, "index out of range", other_values...);
 
 Like ``VERIFY(lhs == rhs, ...)``, but both operands are printed on failure. Each
-operand is evaluated exactly once. These macros are statements, not
-expressions. Example output::
+operand is evaluated exactly once, and temporaries in an operand (as in
+``VERIFY_EQ(make_config().name(), "x")``) live until the comparison and the
+report are done. Like ``VERIFY``, these macros are expressions. The operands
+are compared with the usual C++ rules, so comparing an unsigned value such as
+``size()`` to a signed literal can trigger ``-Wsign-compare``; write ``0u``.
+Example output::
 
     decoder.cpp:42: VERIFY_EQ failed in decode(): symbols.size() == 16u
       unexpected generation size

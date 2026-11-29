@@ -74,6 +74,72 @@ TEST(test_verify_compare, usable_as_single_statement)
         VERIFY_NE(a, 1);
 }
 
+namespace
+{
+bool g_alive = false;
+
+// Compares equal to an int only while it is alive
+struct tracked
+{
+    tracked()
+    {
+        g_alive = true;
+    }
+
+    ~tracked()
+    {
+        g_alive = false;
+    }
+
+    tracked(const tracked&) = delete;
+    tracked& operator=(const tracked&) = delete;
+
+    // A reference into the temporary, like make_config().name()
+    const tracked& self() const
+    {
+        return *this;
+    }
+};
+
+bool operator==(const tracked&, int value)
+{
+    return g_alive && value == 1;
+}
+
+[[maybe_unused]] std::ostream& operator<<(std::ostream& out, const tracked&)
+{
+    return out << (g_alive ? "alive" : "destroyed");
+}
+
+constexpr int checked_double(int value)
+{
+    return VERIFY_GE(value, 0), 2 * value;
+}
+}
+
+TEST(test_verify_compare, temporaries_outlive_the_comparison)
+{
+    VERIFY_EQ(tracked{}.self(), 1);
+    VERIFY_EQ(tracked{}.self(), 1, "with a message");
+    EXPECT_FALSE(g_alive);
+}
+
+TEST(test_verify_compare, extra_arguments_only_evaluated_on_failure)
+{
+    g_calls = 0;
+    VERIFY_EQ(1, 1, "message", count_call(1));
+    VERIFY_LT(1, 2, count_call(2), count_call(3));
+    EXPECT_EQ(0, g_calls);
+}
+
+TEST(test_verify_compare, usable_as_expression)
+{
+    static_assert(checked_double(3) == 6, "");
+    int a = 1;
+    a == 1 ? VERIFY_EQ(a, 1) : VERIFY_NE(a, 1);
+    EXPECT_EQ(4, checked_double(2));
+}
+
 #if !defined(NDEBUG) && !defined(STEINWURF_VERIFY_USE_CASSERT)
 
 namespace
@@ -99,6 +165,11 @@ void fail_lt_expression()
     int index = 7;
     int n = 2;
     VERIFY_LT(index, 2 * n, "index out of range");
+}
+
+void fail_eq_temporary()
+{
+    VERIFY_EQ(tracked{}.self(), 2);
 }
 
 void fail_eq_suffixed_literal()
@@ -200,6 +271,12 @@ TEST(test_verify_native, failure_output)
                             "  header mismatch\n"
                             "  size          = 17\n"
                             "  expected_size = 16\n");
+
+    // The temporary is still alive when it is printed
+    EXPECT_DEATH(fail_eq_temporary(),
+                 "VERIFY_EQ failed in fail_eq_temporary\\(\\): "
+                 "tracked\\{\\}.self\\(\\) == 2\n"
+                 "  tracked\\{\\}.self\\(\\) = alive" TEST_RE_END);
 
     // A literal operand is not repeated as "16ul = 16"...
     EXPECT_DEATH(fail_eq_suffixed_literal(),
