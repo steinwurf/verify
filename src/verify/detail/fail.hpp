@@ -105,14 +105,14 @@ void print_value(report& r, const T& value)
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     try
     {
-        verify::print(r.scratch(), value);
+        ::verify::print(r.scratch(), value);
     }
     catch (...)
     {
         r.print_exception();
     }
 #else
-    verify::print(r.scratch(), value);
+    ::verify::print(r.scratch(), value);
 #endif
 }
 

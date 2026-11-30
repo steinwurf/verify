@@ -260,14 +260,14 @@ void print_range(std::ostream& out, const Range& range)
         if constexpr (map)
         {
             const auto& kv = *it;
-            verify::print(out, kv.first);
+            ::verify::print(out, kv.first);
             out << ": ";
-            verify::print(out, kv.second);
+            ::verify::print(out, kv.second);
         }
         else
         {
             const element& e = *it;
-            verify::print(out, e);
+            ::verify::print(out, e);
         }
     }
     out << (map ? '}' : ']');
@@ -277,7 +277,7 @@ template <class Tuple, std::size_t... I>
 void print_tuple(std::ostream& out, const Tuple& t, std::index_sequence<I...>)
 {
     out << '(';
-    ((out << (I == 0 ? "" : ", "), verify::print(out, std::get<I>(t))), ...);
+    ((out << (I == 0 ? "" : ", "), ::verify::print(out, std::get<I>(t))), ...);
     out << ')';
 }
 }
@@ -372,7 +372,7 @@ void print(std::ostream& out, const T& v)
     }
     else if constexpr (std::is_enum_v<T>)
     {
-        verify::print(out, static_cast<std::underlying_type_t<T>>(v));
+        ::verify::print(out, static_cast<std::underlying_type_t<T>>(v));
     }
     else if constexpr (detail::is_pair<T>::value || detail::is_tuple<T>::value)
     {
@@ -382,7 +382,7 @@ void print(std::ostream& out, const T& v)
     else if constexpr (detail::is_optional<T>::value)
     {
         if (v)
-            verify::print(out, *v);
+            ::verify::print(out, *v);
         else
             out << "nullopt";
     }
