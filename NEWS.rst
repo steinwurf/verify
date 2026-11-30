@@ -6,6 +6,10 @@ every change, see the git log.
 
 Latest
 ------
+* tbd
+
+7.1.1
+-----
 * Patch: Calls to ``verify::print`` inside verify's templates are now fully
   qualified as ``::verify::print``. MSVC failed with "'verify': ambiguous
   symbol" when the including file declared its own ``verify``, such as a
